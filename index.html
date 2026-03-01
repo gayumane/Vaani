@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vaani AI</title>
+
+<style>
+:root{
+--primary:#0D9488;
+--secondary:#4338CA;
+--accent:#22D3EE;
+--bg:#F8FAFC;
+--text:#111827;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI, sans-serif;}
+body{background:var(--bg);color:var(--text);}
+.page{display:none;min-height:100vh;padding:40px;}
+.active{display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.top-right{position:absolute;top:20px;right:30px;font-size:22px;font-weight:600;color:var(--secondary);}
+.center{text-align:center;max-width:600px;}
+button{
+background:var(--primary);
+color:white;
+border:none;
+padding:12px 22px;
+margin:10px;
+border-radius:8px;
+cursor:pointer;
+font-weight:500;
+transition:0.3s;
+}
+button:hover{background:var(--secondary);}
+input,select{
+width:100%;
+padding:10px;
+margin:10px 0;
+border-radius:6px;
+border:1px solid #ddd;
+}
+.form-box{
+background:white;
+padding:30px;
+border-radius:12px;
+box-shadow:0 10px 30px rgba(0,0,0,0.05);
+width:100%;
+max-width:400px;
+}
+.dashboard{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+gap:20px;
+width:100%;
+max-width:900px;
+}
+.card{
+background:white;
+padding:30px;
+border-radius:12px;
+box-shadow:0 10px 25px rgba(0,0,0,0.05);
+text-align:center;
+cursor:pointer;
+transition:0.3s;
+}
+.card:hover{transform:translateY(-5px);}
+.chat-box{
+background:white;
+width:100%;
+max-width:700px;
+height:400px;
+overflow-y:auto;
+padding:20px;
+border-radius:10px;
+box-shadow:0 5px 15px rgba(0,0,0,0.05);
+margin-bottom:15px;
+}
+.msg{margin-bottom:10px;}
+.user{color:var(--secondary);}
+.ai{color:var(--primary);}
+.quiz-question{margin-bottom:20px;padding:15px;background:white;border-radius:10px;box-shadow:0 5px 15px rgba(0,0,0,0.05);}
+@media(max-width:600px){.page{padding:20px;}}
+</style>
+</head>
+
+<body>
+
+<!-- LANDING -->
+<div id="landing" class="page active">
+<div class="top-right">Vaani AI</div>
+<div class="center">
+<h2>Vaani AI is an intelligent platform that generates multilingual educational content, quizzes, and chapter-wise study materials using AI.</h2>
+<div>
+<button onclick="showPage('login')">Login</button>
+<button onclick="showPage('signup')">Sign Up</button>
+</div>
+</div>
+</div>
+
+<!-- SIGNUP -->
+<div id="signup" class="page">
+<div class="form-box">
+<h2>Sign Up</h2>
+<input id="su_name" placeholder="Name">
+<input id="su_class" placeholder="Class">
+<input id="su_email" placeholder="Email">
+<input id="su_password" type="password" placeholder="Password">
+<button onclick="signup()">Sign Up</button>
+</div>
+</div>
+
+<!-- LOGIN -->
+<div id="login" class="page">
+<div class="form-box">
+<h2>Login</h2>
+<input id="li_email" placeholder="Email">
+<input id="li_password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="page">
+<h2 style="margin-bottom:20px;">Dashboard</h2>
+<div class="dashboard">
+<div class="card" onclick="showPage('pdfPage')">
+<h3>Chapter-wise PDF</h3>
+</div>
+<div class="card" onclick="showPage('studyPage')">
+<h3>Study with AI</h3>
+</div>
+</div>
+</div>
+
+<!-- PDF PAGE -->
+<div id="pdfPage" class="page">
+<h2>Select Subject</h2>
+<select id="pdf_subject">
+<option>Science</option>
+<option>History</option>
+<option>Hindi</option>
+</select>
+<button onclick="loadPDFs()">Show Chapters</button>
+<div id="pdfList"></div>
+</div>
+
+<!-- STUDY PAGE -->
+<div id="studyPage" class="page">
+<h2>Select Subject & Chapter</h2>
+<select id="study_subject">
+<option>Science</option>
+<option>History</option>
+<option>Hindi</option>
+</select>
+<input id="study_chapter" placeholder="Enter Chapter Name">
+<button onclick="showStudyOptions()">Continue</button>
+<div id="studyOptions"></div>
+</div>
+
+<!-- QUIZ PAGE -->
+<div id="quizPage" class="page">
+<h2>Quiz</h2>
+<div id="quizContainer"></div>
+</div>
+
+<!-- QA PAGE -->
+<div id="qaPage" class="page">
+<h2>Ask Questions</h2>
+<div class="chat-box" id="chatBox"></div>
+<input id="userQuestion" placeholder="Type your question">
+<button onclick="askQuestion()">Send</button>
+</div>
+
+<script>
+let users=[];
+let currentUser=null;
+let selectedSubject="";
+let selectedChapter="";
+let currentQuiz=[];
+
+function showPage(id){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+}
+
+function signup(){
+let user={
+name:su_name.value,
+class:su_class.value,
+email:su_email.value,
+password:su_password.value
+};
+users.push(user);
+alert("Signup successful!");
+showPage('login');
+}
+
+function login(){
+let email=li_email.value;
+let pass=li_password.value;
+let user=users.find(u=>u.email===email && u.password===pass);
+if(user){
+currentUser=user;
+showPage('dashboard');
+}else alert("Invalid credentials");
+}
+
+function loadPDFs(){
+let subject=pdf_subject.value;
+let html="<h3>Available PDFs</h3>";
+for(let i=1;i<=5;i++){
+html+=`<p>${subject} - Chapter ${i}.pdf</p>`;
+}
+pdfList.innerHTML=html;
+}
+
+function showStudyOptions(){
+selectedSubject=study_subject.value;
+selectedChapter=study_chapter.value;
+studyOptions.innerHTML=`
+<button onclick="startQuiz()">Quiz</button>
+<button onclick="startQA()">Question & Answer</button>
+`;
+}
+
+/* ================= QUIZ ================= */
+
+async function startQuiz(){
+showPage('quizPage');
+quizContainer.innerHTML="Loading quiz...";
+
+try{
+let response=await fetch("/quiz",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+subject:selectedSubject,
+chapter:selectedChapter
+})
+});
+let data=await response.json();
+currentQuiz=data.quiz;
+renderQuiz();
+}catch(error){
+quizContainer.innerHTML="Error loading quiz.";
+}
+}
+
+function renderQuiz(){
+let html="";
+currentQuiz.forEach((q,index)=>{
+html+=`<div class="quiz-question">
+<p><b>Q${index+1}:</b> ${q.q}</p>`;
+for(let key in q.options){
+html+=`
+<label>
+<input type="radio" name="q${index}" value="${key}">
+${key}. ${q.options[key]}
+</label><br>`;
+}
+html+=`</div>`;
+});
+html+=`<button onclick="submitQuiz()">Submit Quiz</button>`;
+quizContainer.innerHTML=html;
+}
+
+function submitQuiz(){
+let score=0;
+currentQuiz.forEach((q,index)=>{
+let selected=document.querySelector(`input[name="q${index}"]:checked`);
+if(selected && selected.value===q.answer){
+score++;
+}
+});
+alert("Your Score: "+score+" / "+currentQuiz.length);
+}
+
+/* ================= Q&A ================= */
+
+function startQA(){
+showPage('qaPage');
+}
+
+async function askQuestion(){
+let q=userQuestion.value;
+if(!q) return;
+
+chatBox.innerHTML+=`<div class='msg user'><b>You:</b> ${q}</div>`;
+userQuestion.value="";
+chatBox.innerHTML+=`<div class='msg ai'><b>AI:</b> Thinking...</div>`;
+chatBox.scrollTop=chatBox.scrollHeight;
+
+try{
+let response=await fetch("/ask",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({
+question:q,
+subject:selectedSubject,
+chapter:selectedChapter
+})
+});
+let data=await response.json();
+let messages=document.querySelectorAll('.ai');
+messages[messages.length-1].innerHTML="<b>AI:</b> "+data.answer;
+}catch(error){
+let messages=document.querySelectorAll('.ai');
+messages[messages.length-1].innerHTML="<b>AI:</b> Error getting answer.";
+}
+
+chatBox.scrollTop=chatBox.scrollHeight;
+}
+</script>
+
+</body>
+</html>
+
+
